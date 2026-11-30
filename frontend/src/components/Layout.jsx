@@ -33,7 +33,7 @@ export default function Layout() {
     <div className="shell">
       <aside className="sidebar">
         <div className="logo"><Logo /> Task Meeting Tracker</div>
-        {link("/", LayoutDashboard, "Dashboard")}
+        {link("/dashboard", LayoutDashboard, "Dashboard")}
         {link("/calendar", CalendarDays, "Calendar", dueNow > 0 && <span className="nav-badge" title="Due today or overdue">{dueNow}</span>)}
         {link("/projects", FolderKanban, "All Projects", null, true)}
         {link("/team", Users, "Team")}

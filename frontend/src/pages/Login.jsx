@@ -16,7 +16,7 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const set = (k, v) => setF((p) => ({ ...p, [k]: v }));
 
-  if (signedIn && !recovery) return <Navigate to="/" replace />;
+  if (signedIn && !recovery) return <Navigate to="/dashboard" replace />;
   if (recovery) return <Navigate to="/reset-password" replace />;
 
   async function submit(e) {
@@ -32,7 +32,7 @@ export default function Login() {
       } else {
         const { error: err } = await supabase.auth.signInWithPassword({ email: f.email, password: f.password });
         if (err) throw err;
-        nav("/");
+        nav("/dashboard");
       }
     } catch (err) { setError(err.message); } finally { setBusy(false); }
   }
@@ -62,7 +62,7 @@ export default function Login() {
             {mode !== "in" && <a href="#in" onClick={(e) => { e.preventDefault(); setMode("in"); }}>Back to sign in</a>}
             {mode === "in" && <><span className="muted">Accounts are by invitation from a project manager.</span><span className="grow" /><a href="#forgot" onClick={(e) => { e.preventDefault(); setMode("forgot"); }}>Forgot password?</a></>}
           </div>
-          <Link to="/" className="small">Continue without signing in (read-only)</Link>
+          <Link to="/dashboard" className="small">Continue without signing in (read-only)</Link>
         </form>
       </div>
     </div>

@@ -14,7 +14,7 @@ export default function ResetPassword() {
     e.preventDefault();
     const { error: err } = await supabase.auth.updateUser({ password: pw });
     if (err) return setError(err.message);
-    clearRecovery(); nav("/");
+    clearRecovery(); nav("/dashboard");
   }
   return (
     <div className="login-form" style={{ minHeight: "100vh" }}>

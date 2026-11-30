@@ -45,7 +45,7 @@ A person can have a different role on each project, for example PM on one and QA
 | **Project page** | Table and Board views, a Team tab with progress per person, and a Trash tab. Click a task for its details and history. |
 | **Team** | Everyone with their role, tasks and progress per project. The PM can add people here too. |
 | **Meetings** (PM only) | Attendees (Internal and Client), transcript, AI summary, Excel download and action items. See below. |
-| **Logs** (members) | Who created, edited, deleted or restored what, in Malaysia time. |
+| **Logs** (signed-in project members) | Who created, edited, deleted or restored what on projects you belong to, in Malaysia time. |
 | **Profile** | Change your name, see your projects and tasks, change your password. |
 
 ### Tasks
