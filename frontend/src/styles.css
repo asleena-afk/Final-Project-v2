@@ -152,3 +152,25 @@ td { padding: 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; } 
 .side-split .half { max-height: 46vh; overflow-y: auto; }
 .today-title { color: var(--brand); }
 .profile-link { text-decoration: none; border-radius: 10px; padding: 4px; } .profile-link:hover { background: rgba(255,255,255,.08); text-decoration: none; }
+
+/* Phone layout for the project page: stack the hero, keep tabs on one line. */
+@media (max-width: 640px) {
+  .project-hero { padding: 16px; gap: 10px; }
+  .project-hero > .grow { flex-basis: 100%; }
+  .project-hero h1 { font-size: 20px; margin-bottom: 8px; }
+  .project-hero-details { grid-template-columns: 1fr; gap: 10px; }
+  .tabs { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex: none; white-space: nowrap; padding: 8px 9px; gap: 5px; font-size: 14px; }
+  .filters > * { flex: 1 1 140px; min-width: 0; }
+  /* Sidebar becomes one scrolling row so the page content starts near the top. */
+  .shell { grid-template-rows: auto 1fr; }
+  .sidebar { flex-wrap: nowrap; align-items: center; overflow-x: auto; overflow-y: hidden; padding: 10px 12px; gap: 6px; scrollbar-width: none; }
+  .sidebar::-webkit-scrollbar { display: none; }
+  .sidebar > * { flex: none; }
+  .sidebar .nav-group { display: none; }
+  .sidebar .logo { font-size: 15px; margin-right: 6px; }
+  .sidebar .nav-link { padding: 7px 10px; white-space: nowrap; }
+  .side-foot { display: flex; align-items: center; gap: 8px; padding: 0; }
+  .side-foot .small { display: none; }
+}
