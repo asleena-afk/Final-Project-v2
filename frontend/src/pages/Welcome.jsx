@@ -18,8 +18,28 @@ const QUOTES = [
   "Behind every great project is a very tired PM.",
   "Blocked? Say so. Don’t hide it.",
   "Status update: still green. Mostly.",
+  "Your team is not a psychic. Track the tasks.",
+  "Because your brain was not designed to be a task management database.",
+  "Too many tasks. Too many meetings. Not enough coffee.",
+  "A task without a deadline is just a dream with Wi-Fi.",
+  "If it's not on the tracker, did it even happen?",
+  "One meeting could have been an email. But here we are.",
+  "Deadline approaching? Let's pretend we're surprised.",
+  "Your memory is great. But let's not test it.",
+  "Today's goal: Less chasing, more achieving.",
+  "Behind every successful project is someone updating the tracker at 11:59 PM.",
 ];
 const ROTATE_MS = 5500;
+
+function randomQuoteIndex(excludingIndex = -1) {
+  if (QUOTES.length < 2) return 0;
+
+  let next = Math.floor(Math.random() * QUOTES.length);
+  if (next === excludingIndex) {
+    next = (next + 1 + Math.floor(Math.random() * (QUOTES.length - 1))) % QUOTES.length;
+  }
+  return next;
+}
 
 const TILES = [
   { cls: "t-indigo", Icon: Eye, title: "Look, don’t touch", text: "Anyone can view projects and tasks." },
@@ -31,14 +51,17 @@ const TILES = [
 
 // A random quote on arrival, then a new one every few seconds (no rotation if the device asks for less motion).
 function useRotatingQuote() {
-  const [i, setI] = useState(() => Math.floor(Math.random() * QUOTES.length));
+  const [i, setI] = useState(() => randomQuoteIndex());
   const [shown, setShown] = useState(true);
   useEffect(() => {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return undefined;
     let swap;
     const timer = setInterval(() => {
       setShown(false);
-      swap = setTimeout(() => { setI((n) => (n + 1) % QUOTES.length); setShown(true); }, 400);
+      swap = setTimeout(() => {
+        setI((n) => randomQuoteIndex(n));
+        setShown(true);
+      }, 400);
     }, ROTATE_MS);
     return () => { clearInterval(timer); clearTimeout(swap); };
   }, []);
