@@ -174,3 +174,11 @@ td { padding: 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; } 
   .side-foot { display: flex; align-items: center; gap: 8px; padding: 0; }
   .side-foot .small { display: none; }
 }
+
+/* in-app confirm box (components/Confirm.jsx) */
+.confirm-overlay { z-index: 300; }
+.confirm-box { width: min(420px, 100%); }
+.confirm-msg { margin: 8px 0 0; color: var(--muted); line-height: 1.5; }
+.btn.danger-solid { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn.danger-solid:hover { filter: brightness(1.06); }
+@media (max-width: 480px) { .confirm-box .modal-actions { flex-direction: column-reverse; } .confirm-box .btn { width: 100%; justify-content: center; } }

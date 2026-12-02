@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import TaskDrawer from "./TaskDrawer";
 import TaskForm from "./TaskForm";
 import { api } from "../api";
+import { confirmDialog } from "./Confirm";
 
 // Opens a task from anywhere (dashboard, calendar, team, project): details drawer, edit form, delete and restore.
 export default function TaskOpener({ taskId, onClose, onChanged }) {
@@ -16,7 +17,7 @@ export default function TaskOpener({ taskId, onClose, onChanged }) {
     catch (e) { setError(e.message); }
   }
   async function del(task) {
-    if (!window.confirm(`Move “${task.title}” to the trash? It can be restored from the project trash.`)) return;
+    if (!(await confirmDialog({ title: "Move this task to the trash?", message: `“${task.title}” can be restored from the project trash.`, confirmLabel: "Move to trash" }))) return;
     try { await api.del(`/tasks/${task.id}`); onChanged?.(); onClose(); } catch (e) { setError(e.message); }
   }
   async function restore(task) {

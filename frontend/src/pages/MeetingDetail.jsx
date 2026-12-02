@@ -4,6 +4,7 @@ import { Download, FileUp, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { ErrorText } from "../components/Bits";
 import TaskForm from "../components/TaskForm";
 import { api } from "../api";
+import { confirmDialog } from "../components/Confirm";
 
 function NameList({ label, names, onChange }) {
   const set = (i, v) => onChange(names.map((n, j) => (j === i ? v : n)));
@@ -106,7 +107,10 @@ export default function MeetingDetail() {
     setPicked({});
     setInfo(replacingSummary ? "Summary replaced." : "Summary ready.");
   });
-  const remove = () => window.confirm("Delete this meeting? Tasks already created from it stay.") && run("del", async () => { await api.del(`/meetings/${id}`); nav("/meetings"); });
+  const remove = async () => {
+    if (!(await confirmDialog({ title: "Delete this meeting?", message: "Tasks already created from it stay.", confirmLabel: "Delete meeting" }))) return;
+    run("del", async () => { await api.del(`/meetings/${id}`); nav("/meetings"); });
+  };
   const saveActionChanges = (summaryRows, nextActions) => run("actions", async () => {
     const updated = await api.put(`/meetings/${id}`, {
       ...body(),
@@ -116,14 +120,14 @@ export default function MeetingDetail() {
     apply(updated);
   });
 
-  const deleteSelectedActions = () => {
+  const deleteSelectedActions = async () => {
     const selected = new Set(
       Object.entries(picked)
         .filter(([, checked]) => checked)
         .map(([text]) => text.trim().toLowerCase())
     );
     if (!selected.size) return;
-    if (!window.confirm(`Delete ${selected.size} selected action item${selected.size === 1 ? "" : "s"}?`)) return;
+    if (!(await confirmDialog({ title: `Delete ${selected.size} action item${selected.size === 1 ? "" : "s"}?`, message: "They will be removed from the summary.", confirmLabel: "Delete" }))) return;
     const summaryRows = (m.summary_rows || []).map((row) => ({
       ...row,
       action_items: (row.action_items || []).filter(

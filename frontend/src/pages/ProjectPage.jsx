@@ -7,6 +7,7 @@ import ProjectForm from "../components/ProjectForm";
 import Modal from "../components/Modal";
 import { Avatar, Empty, ErrorText, HealthDot, PriorityPill, Progress, RoleTag, StatusPill } from "../components/Bits";
 import { api, qs } from "../api";
+import { confirmDialog } from "../components/Confirm";
 import { ASSIGNABLE_ROLES, STATUSES, STATUS_COLOR, accent } from "../constants";
 import { fmtDate, isOverdue } from "../util";
 import { useSession } from "../session";
@@ -105,7 +106,7 @@ export default function ProjectPage() {
   };
 
   async function removeProject() {
-    if (!window.confirm(`Delete project “${project.name}” and all its tasks and meetings? This cannot be undone.`)) return;
+    if (!(await confirmDialog({ title: "Delete this project?", message: `“${project.name}” and all its tasks and meetings will be deleted. This cannot be undone.`, confirmLabel: "Delete project" }))) return;
     try { await api.del(`/projects/${id}`); nav("/projects"); } catch (e) { setError(e.message); }
   }
 
@@ -317,7 +318,7 @@ function TeamTab({ project, members, isPm, tick, onChange, onOpenTask }) {
   const role = (uid) => members.find((m) => m.user_id === uid)?.role;
   async function changeRole(uid, r) { try { await api.put(`/projects/${project.id}/members/${uid}`, { role: r }); onChange(); } catch (e) { setError(e.message); } }
   async function remove(uid, name) {
-    if (!window.confirm(`Remove ${name} from this project? Their tasks become unassigned.`)) return;
+    if (!(await confirmDialog({ title: `Remove ${name}?`, message: "They will be removed from this project and their tasks become unassigned.", confirmLabel: "Remove" }))) return;
     try { await api.del(`/projects/${project.id}/members/${uid}`); onChange(); } catch (e) { setError(e.message); }
   }
   return (
