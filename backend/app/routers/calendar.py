@@ -1,6 +1,6 @@
 """Calendar and 'my day' agenda. Built from task due dates and meeting dates, so there is nothing extra to store."""
 import re
-from datetime import date
+from datetime import date, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -90,7 +90,6 @@ def agenda(
         sql += " and t.project_id in (select project_id from project_members where user_id=%s)"
         args.append(user.id)
     rows = _mark(db.execute(sql + " order by t.due_date, t.title limit 300", args).fetchall(), user)
-    from datetime import timedelta
     return {
         "today": today,
         "overdue": [r for r in rows if r["due_date"] < today],

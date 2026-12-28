@@ -4,7 +4,7 @@ from app.activity import diff, ensure_profile, log
 from app.auth import User, optional_user, require_user
 from app.db import get_db
 from app.services import invites
-from app.permissions import (ASSIGNABLE_ROLES, get_project, require_pm, role_of, roles_for)
+from app.permissions import as_uuid, get_project, require_pm, role_of, roles_for
 from app.schemas.project import MemberIn, MemberRole, ProjectIn
 
 router = APIRouter(prefix="/projects", tags=["projects"])
@@ -128,7 +128,6 @@ def _member_or_404(db, project_id, member_id):
 
 @router.put("/{pid}/members/{member_id}")
 def change_role(pid: str, member_id: str, body: MemberRole, user: User = Depends(require_user), db=Depends(get_db)):
-    from app.permissions import as_uuid
     project = require_pm(db, pid, user)
     member = _member_or_404(db, project["id"], as_uuid(member_id, "Member"))
     if member["role"] != body.role:
@@ -141,7 +140,6 @@ def change_role(pid: str, member_id: str, body: MemberRole, user: User = Depends
 
 @router.delete("/{pid}/members/{member_id}", status_code=204)
 def remove_member(pid: str, member_id: str, user: User = Depends(require_user), db=Depends(get_db)):
-    from app.permissions import as_uuid
     project = require_pm(db, pid, user)
     member = _member_or_404(db, project["id"], as_uuid(member_id, "Member"))
     n = db.execute("select count(*) as n from tasks where project_id=%s and assignee_id=%s and deleted_at is null",
@@ -163,7 +161,6 @@ def list_invites(pid: str, user: User = Depends(require_user), db=Depends(get_db
 
 @router.delete("/{pid}/invites/{invite_id}", status_code=204)
 def cancel_invite(pid: str, invite_id: str, user: User = Depends(require_user), db=Depends(get_db)):
-    from app.permissions import as_uuid
     project = require_pm(db, pid, user)
     db.execute("delete from pending_invites where id=%s and project_id=%s", (as_uuid(invite_id, "Invite"), project["id"]))
     return Response(status_code=204)

@@ -1,9 +1,12 @@
 import json
+import logging
 import os
 import time
 
 from pydantic import ValidationError
 from app.schemas.meeting import SummaryResult
+
+log = logging.getLogger(__name__)
 
 # Supports comma-separated GEMINI_MODELS, falling back to GEMINI_MODEL or default
 _raw_models = os.getenv("GEMINI_MODELS") or os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite,gemini-3.8-flash"
@@ -57,7 +60,7 @@ def summarize(transcript: str) -> SummaryResult:
                 break
             except errors.APIError as e:
                 code = getattr(e, "code", None)
-                print(f"GEMINI ERROR ({model_name}):", code, getattr(e, "message", e), "attempt", attempt + 1)
+                log.warning("Gemini error (%s): %s %s, attempt %d", model_name, code, getattr(e, "message", e), attempt + 1)
                 if code in RETRY_CODES:
                     last_busy_err = e
                     if attempt < ATTEMPTS_PER_MODEL - 1:
