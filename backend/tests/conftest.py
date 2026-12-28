@@ -19,6 +19,10 @@ if TEST_URL:
     assert "test" in TEST_URL.lower(), "TEST_DATABASE_URL must point at a scratch database with 'test' in its name"
     os.environ["DATABASE_URL"] = TEST_URL
     os.environ["PM_EMAILS"] = "pm@example.com"
+    # Never let a test reach a real service: app.config loads backend/.env, but a variable already set (even to "")
+    # wins over the file. Without the service key an invitation fails with a clear 503, as the tests expect.
+    for secret in ("SUPABASE_SERVICE_ROLE_KEY", "GEMINI_API_KEY"):
+        os.environ[secret] = ""
 
 from app import auth  # noqa: E402
 from app.auth import User  # noqa: E402
