@@ -182,3 +182,24 @@ td { padding: 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; } 
 .btn.danger-solid { background: var(--danger); border-color: var(--danger); color: #fff; }
 .btn.danger-solid:hover { filter: brightness(1.06); }
 @media (max-width: 480px) { .confirm-box .modal-actions { flex-direction: column-reverse; } .confirm-box .btn { width: 100%; justify-content: center; } }
+
+/* import preview: an editable sheet (components/TaskImportModal.jsx) */
+.import-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 10px 0; }
+.import-bar .grow { flex: 1; }
+.import-sheet { max-height: 56vh; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+.import-sheet table { width: max-content; min-width: 100%; font-size: 13px; }
+.import-sheet th { position: sticky; top: 0; background: #f8fafc; z-index: 1; padding: 6px 8px; white-space: nowrap; }
+.import-sheet td { padding: 0; border-bottom: 1px solid #f1f5f9; border-right: 1px solid #f1f5f9; vertical-align: top; }
+.import-sheet td.rn { padding: 6px 8px; color: var(--muted); text-align: right; }
+.import-sheet td.res { padding: 6px 8px; min-width: 190px; max-width: 260px; font-size: 12px; }
+.import-sheet input.cell { border: 0; border-radius: 0; padding: 6px 8px; background: transparent; font-size: 13px; min-width: 0; }
+.import-sheet input.cell:focus { outline: 2px solid var(--brand); outline-offset: -2px; background: #fff; }
+.import-sheet td.chg { background: #fef9c3; }
+.import-sheet tr.new { background: #f0fdf4; } .import-sheet tr.update { background: #eff6ff; }
+.import-sheet tr.problem { background: #fef2f2; } .import-sheet tr.warn { background: #fffbeb; }
+.import-sheet tr.same { color: var(--muted); }
+.import-sheet .tag { font-weight: 600; } .import-sheet .tag.problem { color: #b91c1c; } .import-sheet .tag.warn { color: #b45309; }
+.import-sheet .x { border: 0; background: transparent; cursor: pointer; color: var(--muted); padding: 6px 8px; }
+.import-sheet .x:hover { color: #b91c1c; }
+.import-pager { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.import-sheet .warn-text { color: #b45309; margin-top: 2px; }

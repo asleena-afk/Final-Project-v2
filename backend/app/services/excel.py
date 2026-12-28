@@ -1,11 +1,12 @@
 import io
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill, Border, Side
+from openpyxl.utils import get_column_letter
 
 
 def _put(ws, row, col, value):
     """Write a cell. Text is always stored as a string: openpyxl would turn text that starts with "=" into a
-    live formula, and meeting titles and AI summaries are user-controlled (formula injection)."""
+    live formula, and task titles, notes and AI summaries are user-controlled (formula injection)."""
     cell = ws.cell(row, col, value)
     if isinstance(value, str):
         cell.data_type = "s"
@@ -64,5 +65,63 @@ def build_mom(meeting: dict) -> bytes:
 
     for col, width in zip("ABCD", (8, 28, 70, 50)):
         ws.column_dimensions[col].width = width
+    buf = io.BytesIO(); wb.save(buf)
+    return buf.getvalue()
+
+
+TASK_HEADERS = ["#", "Subject", "Status", "Priority", "Assignee", "Category", "Due date", "Due time",
+                "Estimated time", "Description", "Blocked", "Blocker reason"]
+
+_STATUS_LABEL = {"todo": "To Do", "in_progress": "In Progress", "pending_review": "Pending Review", "done": "Done"}
+_PRIORITY_LABEL = {"high": "High", "medium": "Medium", "low": "Low"}
+
+
+def build_tasks(rows: list[dict]) -> bytes:
+    """The project's tasks as a plain table: one header row, one row per task.
+
+    The columns are the ones task_import.py reads back, so the file can be edited and uploaded
+    again without any conversion. No title lines above the table, on purpose: the importer takes
+    the first row as the header.
+    """
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Tasks"
+    thin = Side(style="thin")
+    box = Border(left=thin, right=thin, top=thin, bottom=thin)
+    wrap = Alignment(wrap_text=True, vertical="top")
+
+    for c, h in enumerate(TASK_HEADERS, 1):
+        cell = ws.cell(1, c, h)
+        cell.font = Font(bold=True)
+        cell.fill = PatternFill("solid", fgColor="D9D9D9")
+        cell.border = box
+
+    for r, t in enumerate(rows, 2):
+        due = t.get("due_date")
+        estimate = t.get("estimate_hrs")
+        vals = [
+            t.get("ticket_ref") or "",
+            t.get("title") or "",
+            t.get("ticket_stage") or _STATUS_LABEL.get(t.get("status"), ""),
+            _PRIORITY_LABEL.get(t.get("priority"), ""),
+            t.get("assignee_name") or "",
+            t.get("module") or "",
+            due.isoformat() if due else "",
+            t.get("due_time") or "",
+            estimate if estimate is not None else "",
+            t.get("notes") or "",
+            "Yes" if t.get("is_blocked") else "",
+            t.get("blocker_reason") or "",
+        ]
+        for c, v in enumerate(vals, 1):
+            cell = _put(ws, r, c, v)
+            cell.border = box
+            if c in (2, 10):  # Subject, Description
+                cell.alignment = wrap
+
+    ws.freeze_panes = "A2"
+    ws.auto_filter.ref = f"A1:{get_column_letter(len(TASK_HEADERS))}{max(len(rows) + 1, 2)}"
+    for c, width in enumerate((9, 36, 24, 10, 20, 16, 12, 10, 8, 46, 9, 26), 1):
+        ws.column_dimensions[get_column_letter(c)].width = width
     buf = io.BytesIO(); wb.save(buf)
     return buf.getvalue()

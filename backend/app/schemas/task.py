@@ -64,3 +64,7 @@ class TaskPatch(BaseModel):
     estimate_hrs: float | None = Field(default=None, ge=0)
     ticket_stage: Stage | None = None
 
+
+class ImportRows(BaseModel):
+    """Rows of the import preview table. Each is checked and cleaned by task_import.clean_rows."""
+    rows: list[dict]

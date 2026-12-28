@@ -26,6 +26,8 @@ There is no public sign-up. People can only join by invitation.
 | See meetings and transcripts                     | no      | no                                      | yes, own projects             |
 | See Logs                                         | no      | yes, own projects                       | yes                           |
 | Add a task (a due date is required)              | no      | yes                                     | yes                           |
+| Import tasks from a spreadsheet                  | no      | no                                      | yes     |
+| Download the task list as Excel                  | yes     | yes                                     | yes     |
 | Change status, ticket stage, blocker, notes      | no      | only on tasks assigned to them          | all tasks                     |
 | Edit title, assignee, due date, priority, other  | no      | no                                      | yes                           |
 | Move a task to the trash and restore it          | no      | only tasks they created                 | any task                      |
@@ -42,7 +44,7 @@ A person can have a different role on each project, for example PM on one and QA
 | **Calendar** | Task deadlines in a monthly or weekly view. Click a day to see its tasks, open a task, or add one. The PM also sees meetings. The sidebar badge counts tasks due today or overdue. |
 | **All Projects** | Every project, with filters for My projects and for a PM. |
 | **My Projects** (sidebar) | Your projects. Opening one starts on **My Tasks**; switch to **All** to see everyone's. |
-| **Project page** | Table and Board views, a Team tab with progress per person, and a Trash tab. Click a task for its details and history. |
+| **Project page** | Table and Board views, a Team tab with progress per person, and a Trash tab. Click a task for its details and history. The PM can import tasks from a spreadsheet; anyone can download the task list as Excel. |
 | **Team** | Everyone with their role, tasks and progress per project. The PM can add people here too. |
 | **Meetings** (PM only) | Attendees (Internal and Client), transcript, AI summary, Excel download and action items. See below. |
 | **Logs** (signed-in project members) | Who created, edited, deleted or restored what on projects you belong to, in Malaysia time. |
@@ -54,6 +56,25 @@ A person can have a different role on each project, for example PM on one and QA
 - A **ticket stage** decides the status. For example FOR TESTING gives Pending Review and CLOSED gives Done.
 - Deleted tasks go to the project's Trash. Their creator or the PM can restore them. Only the PM can delete them forever.
 - Every change is recorded in the Logs. History stays even after a task is deleted forever.
+
+### Excel import and export
+
+On a project page, the PM can press **Import** to upload a spreadsheet of tasks — a Redmine export
+(.xlsx or .csv) or the project's own Excel file with edits. **Excel** downloads the project's task list
+in the same format, so you can download, change it in Excel, and upload it back.
+
+- Rows are matched to existing tasks by ticket number, then by subject. A match is updated, no match is created.
+- **Empty cells leave a task unchanged.** Only filled cells are applied, so re-uploading a file changes nothing.
+- Upload first shows a preview as a table with the same columns as the Excel file. **Every cell is editable**, and the
+  rows are checked again as you type: each row is marked New, Update (changed cells are highlighted, hover for the old
+  value), No change, Skipped or Warning, with the reason. The ✕ leaves a row out of this import. Nothing is written
+  until you press Import, and what you see is exactly what is imported.
+- Rows with problems (an unknown status, a new task without a subject or due date) are skipped; fix the cell and the
+  row comes back. An assignee who is not a project member is only a warning: a new task is created unassigned, and an
+  existing task keeps its current assignee. Type a member's name in the Assignee cell to assign it.
+- Redmine columns the app does not use (Tracker, Start date, % Done, …) are ignored. `#` becomes the ticket ref,
+  Subject the title, Status the status or ticket stage, Priority, Assignee, Category (→ module), Due date,
+  Estimated time and Description (→ notes) are read when present. Assignees are matched by name, case-insensitively.
 
 ### Meetings
 

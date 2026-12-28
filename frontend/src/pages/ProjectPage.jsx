@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowDownUp, KanbanSquare, Pencil, Plus, RotateCcw, Table2, Trash2, Users } from "lucide-react";
+import { ArrowDownUp, Download, FileUp, KanbanSquare, Pencil, Plus, RotateCcw, Table2, Trash2, Users } from "lucide-react";
 import TaskForm from "../components/TaskForm";
 import TaskOpener from "../components/TaskOpener";
+import TaskImportModal from "../components/TaskImportModal";
 import ProjectForm from "../components/ProjectForm";
 import Modal from "../components/Modal";
 import { Avatar, Empty, ErrorText, HealthDot, PriorityPill, Progress, RoleTag, StatusPill } from "../components/Bits";
@@ -32,6 +33,7 @@ export default function ProjectPage() {
   const [tick, setTick] = useState(0);
   const [open, setOpen] = useState(null);
   const [adding, setAdding] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [editingProject, setEditingProject] = useState(false);
   const refresh = () => setTick((t) => t + 1);
   useEffect(() => {
@@ -110,6 +112,11 @@ export default function ProjectPage() {
     try { await api.del(`/projects/${id}`); nav("/projects"); } catch (e) { setError(e.message); }
   }
 
+  function downloadExcel() {
+    const slug = (project.name || "project").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "project";
+    api.download(`/tasks/export?${qs({ project_id: id })}`, `tasks-${slug}.xlsx`).catch((e) => setError(e.message));
+  }
+
   return (
     <>
       <div className="project-hero" style={{ background: `linear-gradient(135deg, ${c}, ${c}bb)` }}>
@@ -128,6 +135,8 @@ export default function ProjectPage() {
         {project.my_role && <RoleTag role={project.my_role} />}
         {isPm && <><button className="btn" onClick={() => setEditingProject(true)}><Pencil size={15} /> Edit</button><button className="btn" onClick={removeProject}><Trash2 size={15} /> Delete</button></>}
         {isMember && <button className="btn" onClick={() => setAdding("task")}><Plus size={15} /> Add task</button>}
+        {isPm && <button className="btn" onClick={() => setImportOpen(true)}><FileUp size={15} /> Import</button>}
+        <button className="btn" onClick={downloadExcel} title="Download the task list as Excel"><Download size={15} /> Excel</button>
       </div>
       {!isMember && <div className="banner">{signedIn ? "You are viewing this project read-only. Ask the project manager to add you to the team." : <>Read-only view. <Link to="/login">Sign in</Link> if you are on this team.</>}</div>}
 
@@ -147,6 +156,7 @@ export default function ProjectPage() {
       {tab === "trash" && isMember && <Trash projectId={id} tick={tick} isPm={isPm} onOpen={setOpen} selected={trashSelection} onSelectionChange={setTrashSelection} actionError={trashActionError} />}
 
       {adding === "task" && <TaskForm projectId={id} members={members} onClose={() => setAdding(false)} onSaved={() => { setAdding(false); refresh(); }} />}
+      {importOpen && <TaskImportModal projectId={id} onApplied={refresh} onClose={() => setImportOpen(false)} />}
       {editingProject && <ProjectForm project={project} onClose={() => setEditingProject(false)} onSaved={(p) => { setEditingProject(false); setProject({ ...project, ...p }); }} />}
       {open && <TaskOpener taskId={open} onClose={() => setOpen(null)} onChanged={refresh} />}
       {purgeConfirmOpen && (

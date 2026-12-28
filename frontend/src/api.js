@@ -58,7 +58,8 @@ export const api = {
   get: (p) => request(p),
   async post(p, body) {
     const result = await request(p, { method: "POST", body });
-    if (p === "/tasks" || /^\/tasks\/[^/]+\/restore$/.test(p)) notifyTaskChanged();
+    const importApplied = /^\/tasks\/import\/rows/.test(p) && !/[?&]dry_run=true/.test(p); // not a re-check
+    if (p === "/tasks" || /^\/tasks\/[^/]+\/restore$/.test(p) || importApplied) notifyTaskChanged();
     return result;
   },
   put: (p, body) => request(p, { method: "PUT", body }),
@@ -72,7 +73,11 @@ export const api = {
     if (/^\/tasks\/[^/]+/.test(p)) notifyTaskChanged();
     return result;
   },
-  upload: (p, form) => request(p, { method: "POST", form }),
+  upload: async (p, form) => {
+    const result = await request(p, { method: "POST", form });
+    if (/^\/tasks\/import/.test(p) && !/[?&]dry_run=true/.test(p)) notifyTaskChanged(); // applied, not a preview
+    return result;
+  },
   async download(p, filename) {
     const blob = await request(p, { blob: true });
     const url = URL.createObjectURL(blob);
