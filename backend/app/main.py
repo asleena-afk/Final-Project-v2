@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app import config
-from app.routers import calendar, dashboard, logs, me, meetings, projects, tasks, team, transcripts
+from app.routers import calendar, dashboard, imports, logs, me, meetings, projects, tasks, team, transcripts
 
 app = FastAPI(title="Task Meeting Tracker v2 API")
 app.add_middleware(
@@ -11,7 +11,8 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 
-for module in (me, dashboard, projects, tasks, team, logs, calendar, meetings, transcripts):
+# imports before tasks: POST /tasks/import must win over any /tasks/{id} route
+for module in (me, dashboard, projects, imports, tasks, team, logs, calendar, meetings, transcripts):
     app.include_router(module.router)
 
 

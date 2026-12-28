@@ -10,7 +10,6 @@ Three rules keep an import predictable:
 """
 import csv
 import io
-import json
 import re
 from datetime import date, datetime
 
@@ -18,11 +17,10 @@ from openpyxl import load_workbook
 
 from app.activity import diff
 from app.services.stages import STAGES, STAGE_TO_STATUS
+from app.services.task_queries import COLS
 
 MAX_ROWS = 5000
 
-COLS = ("meeting_id", "assignee_id", "title", "notes", "status", "priority", "due_date", "due_time",
-        "is_blocked", "blocker_reason", "ticket_ref", "module", "estimate_hrs", "ticket_stage")
 
 
 class UnsupportedFile(Exception):
