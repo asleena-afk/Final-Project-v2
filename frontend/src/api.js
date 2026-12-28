@@ -2,6 +2,7 @@ import { supabase } from "./supabase";
 
 const BASE = import.meta.env.VITE_API_URL || "http://localhost:8000";
 export const TASK_CHANGED_EVENT = "task-changed";
+const WAKE_RETRY_MS = [3000, 5000, 8000, 10000, 12000, 15000]; // about 53 seconds in all
 
 export function subscribeTaskChanges(listener) {
   window.addEventListener(TASK_CHANGED_EVENT, listener);
@@ -35,11 +36,24 @@ async function request(path, { method = "GET", body, form, blob } = {}) {
     headers["Content-Type"] = "application/json";
     payload = JSON.stringify(body);
   }
+  // Render's free plan sleeps; while it wakes (up to about a minute) requests fail or get a 502/503/504 without
+  // CORS headers, which the browser reports as a network error. Reads are safe to repeat, so they wait it out.
+  // Writes are never repeated: a retry could save or import twice.
   let res;
-  try {
-    res = await fetch(`${BASE}${path}`, { method, headers, body: payload });
-  } catch {
-    throw new Error("Cannot reach the server. Is the backend running?");
+  for (let attempt = 0; ; attempt++) {
+    const wait = method === "GET" ? WAKE_RETRY_MS[attempt] : undefined;
+    try {
+      res = await fetch(`${BASE}${path}`, { method, headers, body: payload });
+    } catch {
+      if (wait === undefined) throw new Error("Cannot reach the server. If it was idle, wait a minute and try again.");
+      await new Promise((r) => setTimeout(r, wait));
+      continue;
+    }
+    if (wait !== undefined && [502, 503, 504].includes(res.status)) {
+      await new Promise((r) => setTimeout(r, wait));
+      continue;
+    }
+    break;
   }
   if (res.status === 401 && t) {
     await supabase.auth.signOut();
