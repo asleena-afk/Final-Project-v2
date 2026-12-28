@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { AlertOctagon, AlarmClock, CheckCircle2, ChevronDown, FolderKanban, ListTodo } from "lucide-react";
 import Agenda from "../components/Agenda";
 import Modal from "../components/Modal";
@@ -10,6 +9,31 @@ import { api, qs, subscribeTaskChanges } from "../api";
 import { STATUSES, STATUS_COLOR, accent } from "../constants";
 import { useSession } from "../session";
 import { fmtDate, isOverdue } from "../util";
+
+// Small SVG donut (replaces recharts, which was most of the page's download size). Each slice is a stroked circle arc.
+function Donut({ data, size = 200, radius = 70, stroke = 30 }) {
+  const total = data.reduce((n, x) => n + x.value, 0);
+  const circ = 2 * Math.PI * radius;
+  let offset = 0;
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label="Tasks by status">
+      <g transform={`rotate(-90 ${size / 2} ${size / 2})`}>
+        {data.filter((x) => x.value > 0).map((x) => {
+          const len = (x.value / total) * circ;
+          const gap = data.length > 1 ? Math.min(2, len) : 0;
+          const el = (
+            <circle key={x.name} cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={x.color} strokeWidth={stroke}
+              strokeDasharray={`${len - gap} ${circ - len + gap}`} strokeDashoffset={-offset}>
+              <title>{`${x.name}: ${x.value}`}</title>
+            </circle>
+          );
+          offset += len;
+          return el;
+        })}
+      </g>
+    </svg>
+  );
+}
 
 export default function Dashboard() {
   const { me, signedIn } = useSession();
@@ -155,7 +179,7 @@ export default function Dashboard() {
             <h2>{activeScope === "my_tasks" ? "My tasks by status" : "Tasks by status"}</h2>
             {donut.length === 0 ? <Empty>No tasks yet.</Empty> : (
               <div className="row gap wrap">
-                <div style={{ width: 200, height: 200 }}><ResponsiveContainer><PieChart><Pie data={donut} dataKey="value" innerRadius={55} outerRadius={85} paddingAngle={2}>{donut.map((x) => <Cell key={x.name} fill={x.color} />)}</Pie><Tooltip /></PieChart></ResponsiveContainer></div>
+                <Donut data={donut} />
                 <div style={{ display: "grid", gap: 8 }}>{donut.map((x) => <div key={x.name} className="row"><span className="nav-dot" style={{ background: x.color }} /> {x.name} <b>{x.value}</b></div>)}</div>
               </div>
             )}
