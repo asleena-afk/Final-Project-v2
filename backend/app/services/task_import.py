@@ -159,6 +159,7 @@ def plan(rows: list[dict], existing: list[dict], members: list[dict]) -> dict:
 
     created, updated, unchanged, problems = [], [], [], []
     file_tickets, file_titles = {}, {}  # what this run has already created
+    touched: dict[str, int] = {}        # existing task id -> the row that already matched it
 
     for row in rows:
         no = row.get("_row", 0)
@@ -174,7 +175,11 @@ def plan(rows: list[dict], existing: list[dict], members: list[dict]) -> dict:
                     file_tickets[entry["_data"]["ticket_ref"].casefold()] = no
                 file_titles.setdefault(entry["_data"]["title"].casefold(), no)
             else:
+                if str(task["id"]) in touched:
+                    raise RowProblem(f"Row {touched[str(task['id'])]} already matches this task; "
+                                     "keep one of the two rows (otherwise the later row would silently win)")
                 entry = _patch_task(row, task, ticket, title, member_id, member_name)
+                touched[str(task["id"])] = no
                 (updated if entry["_patch"] or entry["warnings"] else unchanged).append(entry)  # a warning keeps the row visible
         except RowProblem as e:
             problems.append({"row": no, "title": label, "reason": str(e)})
@@ -251,6 +256,25 @@ def _date(value, what="due date") -> date | None:
         except ValueError:
             continue
     raise RowProblem(f"'{value}' is not a valid {what}")
+
+
+_SLASH_DATE = re.compile(r"^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})(?:\s|T|$)")
+
+
+def _date_warning(value) -> str | None:
+    """Dates like 03/04/2026 are read day first. Say so when the reading would differ month first.
+
+    Real date cells arrive as ISO dates and a day above 12 can only be a day, so neither is flagged.
+    """
+    m = _SLASH_DATE.match(_text(value))
+    if not m:
+        return None
+    a, b = int(m.group(1)), int(m.group(2))
+    if a <= 12 and b <= 12 and a != b:
+        parsed = _date(value)
+        return (f"'{_text(value)}' was read day first, as {parsed.day} {parsed:%B %Y}; "
+                "if the file is month first, write the date as YYYY-MM-DD")
+    return None
 
 
 def _number(value):
@@ -334,7 +358,8 @@ def _new_task(row, ticket, title, member_id) -> dict:
         "ticket_stage": value if kind == "ticket_stage" else None,
     }
     return {"action": "create", "row": row.get("_row", 0), "title": title,
-            "ticket_ref": data["ticket_ref"], "warnings": [f"{warning}; imported without an assignee"] if warning else [],
+            "ticket_ref": data["ticket_ref"], "warnings": ([f"{warning}; imported without an assignee"] if warning else [])
+            + ([w] if (w := _date_warning(row.get("due_date"))) else []),
             "_data": data}
 
 
@@ -393,6 +418,8 @@ def _patch_task(row, task, ticket, title, member_id, member_name) -> dict:
 
     merged = {c: patch.get(c, task.get(c)) for c in COLS}
     changes = diff(task, merged, COLS)
+    if "due_date" in changes and (w := _date_warning(row.get("due_date"))):
+        warnings.append(w)
     if "assignee_id" in changes:  # show names, not ids, in the preview and history
         changes["assignee_id"] = [task.get("assignee_name"),
                                   member_name.get(str(merged["assignee_id"])) if merged["assignee_id"] else None]

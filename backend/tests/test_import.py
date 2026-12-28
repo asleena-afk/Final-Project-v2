@@ -280,3 +280,37 @@ def test_clean_rows_rejects_malformed_input():
                 [{**good, "title": ["x"]}], [{**good, "notes": "x" * 10_001}]):
         with pytest.raises(ValueError):
             task_import.clean_rows(bad)
+
+
+def test_two_rows_cannot_change_the_same_task():
+    by_ticket = [{"_row": 2, "ticket_ref": "100", "priority": "High"}, {"_row": 3, "ticket_ref": "100", "priority": "Low"}]
+    result = task_import.plan(by_ticket, [task_row()], MEMBERS)
+    assert [e["row"] for e in result["updated"]] == [2]
+    assert result["problems"][0]["row"] == 3 and "Row 2 already matches this task" in result["problems"][0]["reason"]
+    # one row by subject and one by ticket reach the same task as well
+    mixed = [{"_row": 2, "title": "Fix login", "priority": "High"}, {"_row": 3, "ticket_ref": "100", "priority": "Low"}]
+    assert task_import.plan(mixed, [task_row()], MEMBERS)["totals"]["problems"] == 1
+    # a row that was itself skipped does not block the next one
+    bad_then_good = [{"_row": 2, "ticket_ref": "100", "priority": "Banana"}, {"_row": 3, "ticket_ref": "100", "priority": "Low"}]
+    result = task_import.plan(bad_then_good, [task_row()], MEMBERS)
+    assert [e["row"] for e in result["updated"]] == [3] and result["problems"][0]["row"] == 2
+
+
+def test_ambiguous_dates_get_a_warning_and_clear_ones_do_not():
+    def warned(text):
+        row = {"_row": 2, "title": "New one", "due_date": text}
+        return task_import.plan([row], [], MEMBERS)["created"][0]["warnings"]
+
+    assert "read day first, as 3 April 2026" in warned("03/04/2026")[0]
+    assert "as 4 March 2026" in warned("04/03/26")[0]  # two-digit year
+    assert warned("2026-04-03") == []   # ISO: no doubt
+    assert warned("13/04/2026") == []   # 13 can only be a day
+    assert warned("05/05/2026") == []   # same either way
+
+
+def test_date_warning_on_an_update_only_when_the_date_changes():
+    changed = task_import.plan([{"_row": 2, "ticket_ref": "100", "due_date": "03/04/2026"}], [task_row()], MEMBERS)
+    assert "read day first" in changed["updated"][0]["warnings"][0]
+    same = task_row(due_date=date(2026, 4, 3))
+    result = task_import.plan([{"_row": 2, "ticket_ref": "100", "due_date": "03/04/2026"}], [same], MEMBERS)
+    assert result["totals"]["warnings"] == 0 and result["totals"]["unchanged"] == 1

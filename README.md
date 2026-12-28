@@ -69,6 +69,9 @@ in the same format, so you can download, change it in Excel, and upload it back.
   rows are checked again as you type: each row is marked New, Update (changed cells are highlighted, hover for the old
   value), No change, Skipped or Warning, with the reason. The ✕ leaves a row out of this import. Nothing is written
   until you press Import, and what you see is exactly what is imported.
+- If two rows match the same task, the first is used and the later one is skipped with a reason. Dates such as
+  `03/04/2026` are read day first (3 April) and flagged with a warning, since a month-first file would read differently;
+  `YYYY-MM-DD` and real Excel date cells are never ambiguous.
 - Rows with problems (an unknown status, a new task without a subject or due date) are skipped; fix the cell and the
   row comes back. An assignee who is not a project member is only a warning: a new task is created unassigned, and an
   existing task keeps its current assignee. Type a member's name in the Assignee cell to assign it.
