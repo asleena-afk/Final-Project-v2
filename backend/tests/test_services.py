@@ -86,3 +86,23 @@ def test_excel_leaves_out_an_empty_client_line():
 def test_due_date_is_required_on_a_new_task():
     with pytest.raises(ValidationError):
         TaskCreate(project_id="6f1c2d3e-0000-4000-8000-000000000001", title="No due date")
+
+
+def test_meeting_export_never_contains_formulas():
+    """A title or summary starting with '=' must stay text in the Excel export (formula injection)."""
+    import io
+    from datetime import date
+    from openpyxl import load_workbook
+    from app.services import excel
+
+    evil = '=HYPERLINK("http://example.com","click")'
+    meeting = {"title": evil, "meeting_date": date(2026, 1, 1), "meeting_time": evil, "location": evil,
+               "attendees_internal": [evil], "attendees_client": [],
+               "summary_rows": [{"no": 1, "topic": evil, "details": evil, "action_items": [evil]}],
+               "next_actions": [evil]}
+    wb = load_workbook(io.BytesIO(excel.build_mom(meeting)))
+    for ws in wb:
+        for row in ws.iter_rows():
+            for cell in row:
+                assert cell.data_type != "f", f"{ws.title}!{cell.coordinate} is a formula"
+    assert wb.active["B9"].value == evil  # the text itself is unchanged
