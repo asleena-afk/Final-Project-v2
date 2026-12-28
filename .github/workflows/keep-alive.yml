@@ -1,0 +1,23 @@
+# Keeps the Render free-plan backend awake. Render puts a free web service to sleep after 15 minutes without
+# traffic, and waking it takes 20-60 seconds. GitHub runs this every 5 minutes (the shortest it allows).
+# Delete this file to stop the pings.
+name: Keep backend awake
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch: {}   # lets you run it by hand from the Actions tab
+
+permissions: {}           # the job needs no access to the repository
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Request /health
+        run: |
+          # A sleeping server needs up to about a minute to answer the first request, so wait and retry.
+          curl --fail --silent --show-error --max-time 120 --retry 2 --retry-delay 10 \
+            -w "health: %{http_code} in %{time_total}s\n" -o /dev/null \
+            https://task-meeting-tracker-api.onrender.com/health
