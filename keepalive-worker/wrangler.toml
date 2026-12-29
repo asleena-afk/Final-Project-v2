@@ -1,0 +1,15 @@
+# Keeps the Render free-plan backend awake with a Cloudflare cron trigger.
+# Deploy once, from this folder:  npx wrangler login   then   npx wrangler deploy
+name = "tasktracker-keepalive"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = false   # no public URL: the worker only runs on its schedule
+
+[triggers]
+crons = ["*/5 * * * *"]   # Render sleeps after 15 idle minutes
+
+[vars]
+HEALTH_URL = "https://task-meeting-tracker-api.onrender.com/health"
+
+[observability]
+enabled = true   # keeps the run logs visible in the Cloudflare dashboard

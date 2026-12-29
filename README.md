@@ -216,3 +216,18 @@ Render's free backend sleeps after 15 minutes without traffic, so the first requ
 
 - AI chat for the PM (needs a server-side Gemini key and a signed-in-only endpoint)
 - Reports page (currently a placeholder)
+
+## Keeping the free backend awake
+
+Render's free web service sleeps after 15 idle minutes. `keepalive-worker/` is a Cloudflare Worker that requests
+`/health` every 5 minutes. Deploy it once:
+
+```bash
+cd keepalive-worker
+npx wrangler login
+npx wrangler deploy
+```
+
+If the API address changes, edit `HEALTH_URL` in `keepalive-worker/wrangler.toml` and deploy again. An always-awake
+free service uses about 744 of Render's 750 free hours in a 31-day month, shared by all free services in the workspace.
+While the server is waking, the app shows a "Waking up the server" screen.
