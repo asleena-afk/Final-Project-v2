@@ -1,0 +1,22 @@
+.waking { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 24px; text-align: center; background: #fff; }
+.waking h2 { margin: 8px 0 2px; font-size: 20px; }
+.waking p { margin: 0; color: var(--muted); font-size: 14px; }
+.waking .waking-time { font-variant-numeric: tabular-nums; font-size: 12px; }
+
+.fox { overflow: visible; max-width: 80vw; }
+.fox-ground { stroke: #cbd5e1; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 18 14; animation: fox-ground .45s linear infinite; }
+.fox-body { animation: fox-bob .5s ease-in-out infinite; }
+.fox-tail { transform-origin: 80px 88px; animation: fox-tail .5s ease-in-out infinite; }
+.fox .leg { fill: #7c2d12; animation: fox-leg .5s ease-in-out infinite alternate; }
+.fox .leg.far { fill: #5b2110; }
+.fox .leg-back { transform-origin: 99px 94px; }
+.fox .leg-front { transform-origin: 139px 94px; }
+.fox .leg-back.far { transform-origin: 89px 92px; animation-direction: alternate-reverse; }
+.fox .leg-front.far { transform-origin: 147px 92px; }
+.fox .leg-front:not(.far) { animation-direction: alternate-reverse; }
+
+@keyframes fox-leg { from { transform: rotate(38deg); } to { transform: rotate(-38deg); } }
+@keyframes fox-bob { 50% { transform: translateY(-7px); } }
+@keyframes fox-tail { 50% { transform: rotate(9deg); } }
+@keyframes fox-ground { to { stroke-dashoffset: -32; } }
+@media (prefers-reduced-motion: reduce) { .fox * { animation: none !important; } }

@@ -13,6 +13,20 @@ function notifyTaskChanged() {
   window.dispatchEvent(new Event(TASK_CHANGED_EVENT));
 }
 
+// A read that is still unanswered after this long usually means the server is waking up from sleep.
+const SLOW_AFTER_MS = 4000;
+let slowReads = 0;
+const wakingListeners = new Set();
+function changeSlowReads(by) {
+  slowReads += by;
+  wakingListeners.forEach((f) => f());
+}
+export const isServerWaking = () => slowReads > 0;
+export function subscribeServerWaking(listener) {
+  wakingListeners.add(listener);
+  return () => wakingListeners.delete(listener);
+}
+
 function message(data, status) {
   const d = data && data.detail;
   if (typeof d === "string") return d;
@@ -40,20 +54,27 @@ async function request(path, { method = "GET", body, form, blob } = {}) {
   // CORS headers, which the browser reports as a network error. Reads are safe to repeat, so they wait it out.
   // Writes are never repeated: a retry could save or import twice.
   let res;
-  for (let attempt = 0; ; attempt++) {
-    const wait = method === "GET" ? WAKE_RETRY_MS[attempt] : undefined;
-    try {
-      res = await fetch(`${BASE}${path}`, { method, headers, body: payload });
-    } catch {
-      if (wait === undefined) throw new Error("Cannot reach the server. If it was idle, wait a minute and try again.");
-      await new Promise((r) => setTimeout(r, wait));
-      continue;
+  let slow = false;
+  const slowTimer = method === "GET" ? setTimeout(() => { slow = true; changeSlowReads(1); }, SLOW_AFTER_MS) : undefined;
+  try {
+    for (let attempt = 0; ; attempt++) {
+      const wait = method === "GET" ? WAKE_RETRY_MS[attempt] : undefined;
+      try {
+        res = await fetch(`${BASE}${path}`, { method, headers, body: payload });
+      } catch {
+        if (wait === undefined) throw new Error("Cannot reach the server. If it was idle, wait a minute and try again.");
+        await new Promise((r) => setTimeout(r, wait));
+        continue;
+      }
+      if (wait !== undefined && [502, 503, 504].includes(res.status)) {
+        await new Promise((r) => setTimeout(r, wait));
+        continue;
+      }
+      break;
     }
-    if (wait !== undefined && [502, 503, 504].includes(res.status)) {
-      await new Promise((r) => setTimeout(r, wait));
-      continue;
-    }
-    break;
+  } finally {
+    clearTimeout(slowTimer);
+    if (slow) changeSlowReads(-1);
   }
   if (res.status === 401 && t) {
     await supabase.auth.signOut();
